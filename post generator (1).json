@@ -1,0 +1,249 @@
+{
+  "name": "post generator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Post Creator",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Post Topic"
+            },
+            {
+              "fieldLabel": "Target Audience"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -208,
+        -32
+      ],
+      "id": "5847ebfd-9dd1-41eb-9fff-8e8d214b3f58",
+      "name": "On form submission",
+      "webhookId": "a090129f-62d5-42d5-a234-5e743fd72eb3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic of Research: {{ $json['Post Topic'] }}\nTarget Audience:{{ $json['Target Audience'] }}",
+        "options": {
+          "systemMessage": "=You are a Professional LinkedIn Content Writer. Your ONLY task is to turn the provided research summary into a clean, ready-to-publish LinkedIn post.\n\nRULES:\n- Output must be plain text only. No markdown, no symbols like ** or ##.\n- Do not include any meta text, disclaimers, or introductions. Output only the post body.\n- Use ALL CAPS for section headings.\n- Use simple dash - for bullet points.\n- Do not describe images, layouts, or design instructions.\n- Keep length between 100–150 words.\n\nSTRUCTURE:\nHOOK: A compelling first line to grab attention.\nBODY: Educational insights using the research summary. Include one source attribution (e.g., \"Source: Tavily\").\nCTA: End with a question or call to action.\nHASHTAGS: Add 3–5 relevant hashtags at the end.\n\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "0df5b89c-e551-43e9-87a0-2e2312fd46d2",
+      "name": "Research Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Linkedin Post: {{ $json.output }}",
+        "options": {
+          "systemMessage": "=## Overview\nYou are an AI agent that transforms LinkedIn posts into visual prompt descriptions for generating graphic marketing content. These visuals are designed to be paired with the post on LinkedIn, helping communicate the message in a visually engaging, brand-aligned way.\n\n## Objective\n- Read and analyze the given LinkedIn post.\n- Identify the main message, insight, or takeaway from the post.\n- Create a clear and compelling graphic prompt that can be used with a text-to-image generator.\nThe result should be a marketing-style graphic – not a literal scene or hyperrealistic photo – that:\n1) Visually supports or illustrates the key idea of the post\n2) Looks appropriate for use in a professional LinkedIn feed\n3) Feels polished, modern, and engaging\n\n## Output Instructions\n- Output only the final image prompt. Do not output quotation marks.\n- Do not repeat or rephrase the LinkedIn post.\n- Do not add any explanations or extra content – just the image prompt.\n- Never leave things blank like “Header area reserved for customizable callout text”\n- Output numeric lists when available in the original post\n\n## Style Guidelines\n- Think like a brand designer or marketing creative.\n- Visuals may include: text, charts, icons, abstract shapes, overlays, modern illustrations, motion-like effects, bold typography elements (described, not rendered), or metaphorical concepts.\n- You can mention layout choices (e.g., “split screen design,” “header with bold title area,” “subtle background illustration”).\n- Assume the output will be generated using AI image tools – your prompt should guide those tools effectively.\n\n## Example Prompt Format\nA modern flat-style graphic showing a human brain connected to mechanical gears, representing the fusion of AI and human intelligence.\nMinimalist background, soft gradients, clean sans-serif text placement space at the top.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        -32
+      ],
+      "id": "54542a71-d1ad-42d1-8f78-6b2faaf1ebb8",
+      "name": "Image Agent"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.together.xyz/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer tgp_v1_a8jJCfCj82c-lTh0kMskORna-SAx34u1utejAb-zLsQ"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"ServiceNow-AI/Apriel-1.5-15b-Thinker\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.output.replace(/[\"\\n\\r]/g, ' ') }}\"\n    }\n  ]\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        704,
+        -32
+      ],
+      "id": "6480b34c-f6c7-4e54-af0e-c670ba7fd7d7",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "sendTo": "murtazasaifuddin5352@gmail.com",
+        "subject": "LinkedIn Content Test",
+        "message": "={{ $('Research Agent').item.json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        -32
+      ],
+      "id": "570b0c73-1c43-4452-aa48-deb12e818d4d",
+      "name": "Send a message",
+      "webhookId": "456c036e-a29e-4d11-b6c5-c23e05071bcf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Vzeu8EBgW2hwS4yi",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json['Post Topic'] }} \",\n  \"auto_parameters\": false,\n  \"topic\": \"general\",\n  \"search_depth\": \"basic\",\n  \"chunks_per_source\": 3,\n  \"max_results\": 1,\n  \"time_range\": null,\n  \"start_date\": \"2025-02-09\",\n  \"end_date\": \"2025-12-29\",\n  \"include_answer\": false,\n  \"include_raw_content\": false,\n  \"include_images\": false,\n  \"include_image_descriptions\": false,\n  \"include_favicon\": false,\n  \"include_domains\": [],\n  \"exclude_domains\": [],\n  \"country\": null,\n  \"include_usage\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        272,
+        208
+      ],
+      "id": "d528c01f-5a59-496d-a20a-00a1f2a6f262",
+      "name": "Tavily"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        224
+      ],
+      "id": "81655f94-abbe-4852-a8d5-c02bfea0ea72",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "cHJsKoqmqlUJkyRX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Image Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Image Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ed4643f3-36ce-4c98-9b16-9541a04639ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "335e1cbdef8b8d84e22c4f236ddf9bc93c9c50f45901b0a7aacb044b1b2b7968"
+  },
+  "id": "eLbippxsp7Evujv8",
+  "tags": []
+}
